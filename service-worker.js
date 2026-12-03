@@ -1,4 +1,4 @@
-const CACHE_NAME = "category-tracker-v22";  // bump this on every release so users get the new files
+const CACHE_NAME = "category-tracker-v23";  // bump this on every release so users get the new files
 
 const FILES_TO_CACHE = [
   "./",
@@ -9,6 +9,7 @@ const FILES_TO_CACHE = [
   "bills-core.js",
   "bills.html",
   "chat.html",
+  "feed.html",
   "fun.js",
   "guide.js",
   "list-sheet.js",

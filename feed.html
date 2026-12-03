@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Feed</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f0f2f5;color:#1c1e21;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh;padding-bottom:40px}
+.hdr{background:#fff;padding:12px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid #e4e6eb;position:sticky;top:0;z-index:5;padding-top:calc(12px + env(safe-area-inset-top))}
+.back{width:36px;height:36px;border-radius:50%;border:0;background:#e4e6eb;font-size:18px;color:#1c1e21}
+.hdr h1{font-size:22px;margin:0;flex:1;background:linear-gradient(90deg,#2a9d8f,#e76f51);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{padding:12px 16px 4px;font-size:13px;color:#65676b}
+.chips{display:flex;gap:8px;padding:8px 14px;overflow-x:auto}
+.chip{border:0;padding:7px 13px;border-radius:999px;background:#e4e6eb;font-size:13px;color:#4b4f56;font-weight:600;white-space:nowrap}
+.chip.on{background:#e76f51;color:#fff}
+.post{background:#fff;margin-bottom:8px;padding:12px 0 0}
+.ph{display:flex;gap:10px;padding:0 14px;align-items:center}
+.av{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#f4a261,#e76f51);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.who{font-weight:600;font-size:15px}.meta{font-size:12px;color:#65676b}
+.vis{margin-left:auto;border:1px solid #cfd3d8;background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;font-weight:600;color:#65676b}
+.vis.on{background:#e0f4ef;border-color:#2a9d8f;color:#1f7a6b}
+.body{padding:10px 14px 0;font-size:15px;line-height:1.4}
+.place{margin:10px 14px 0;border-radius:12px;padding:10px 12px;background:#fff7f0;border-left:4px solid #f4a261}
+.place.w{background:#f6f3ff;border-left-color:#8e6cf0}.place.s{background:#effaf6;border-left-color:#2a9d8f}
+.place b{display:block;font-size:15px;margin-bottom:3px}
+.kind{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:600;background:#fde8d7;color:#c2561c}
+.w .kind{background:#ece6fb;color:#5b3fb3}.s .kind{background:#e0f4ef;color:#1f7a6b}
+.stars{color:#f4a261;font-size:14px;margin-top:4px;letter-spacing:1px}
+.acts{display:flex;border-top:1px solid #e4e6eb;margin:12px 14px 0;padding:4px 0}
+.acts div{flex:1;text-align:center;padding:8px 0;font-size:14px;font-weight:600;color:#9aa0a6}
+.empty{text-align:center;color:#65676b;padding:50px 24px;line-height:1.5}
+.note{margin:12px 14px;font-size:12px;color:#65676b;background:#fff;border-radius:10px;padding:10px 12px}
+</style></head><body>
+<div class="hdr"><button class="back" onclick="location.href='index.html'" aria-label="Back">‹</button><h1>Feed</h1></div>
+<div class="sub" id="sub"></div>
+<div class="chips" id="chips"></div>
+<div id="list"></div>
+<div class="note">Friends only see items marked "Friends" once the server is connected. Until then this stays on your phone.</div>
+<script>
+(function(){
+  function rd(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  var all=rd("entries",[]),share=rd("feedShare",{}),day=rd("feedDay",null),filter="all";
+  var now=new Date();function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+  var today=ymd(now);
+  function dayOf(v){if(!v)return null;if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;var d=new Date(v);return isNaN(d)?null:ymd(d)}
+  function timeOf(v){var d=new Date(v);return isNaN(d)||/^\d{4}-\d{2}-\d{2}$/.test(v)?"":String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+  function nameOf(e){return e.type==="Cinema"?e.movieName:e.type==="Other"?e.otherName:e.placeName}
+  var items=[];
+  all.forEach(function(e){
+    if(!e||!nameOf(e))return;
+    var done=e.checked&&(dayOf(e.dateVisited)===today||dayOf(e.checkedAt)===today);
+    var added=!e.checked&&dayOf(e.dateAdded)===today;
+    if(!done&&!added)return;
+    var kind=done?(e.type==="Cinema"?"watched":"visited"):"suggestion";
+    items.push({e:e,kind:kind,when:e.checkedAt||e.dateAdded||"",cls:kind==="watched"?"w":kind==="suggestion"?"s":""});
+  });
+  items.sort(function(a,b){return String(b.when).localeCompare(String(a.when))});
+  var cats={all:"All",visited:"Visited",watched:"Watched",suggestion:"Suggested"};
+  function render(){
+    var shown=items.filter(function(i){return filter==="all"||i.kind===filter});
+    var n=items.filter(function(i){return share[i.e.id]}).length;
+    document.getElementById("sub").textContent=items.length+" thing"+(items.length===1?"":"s")+" today · "+n+" shared with friends";
+    document.getElementById("chips").innerHTML=Object.keys(cats).map(function(k){return '<button class="chip'+(k===filter?" on":"")+'" data-k="'+k+'">'+cats[k]+"</button>"}).join("");
+    document.getElementById("list").innerHTML=shown.length?shown.map(function(i){
+      var e=i.e,r=Math.max(0,Math.min(5,Math.round(Number(e.Rating||e.rating)||0))),t=timeOf(i.when),note=e.note||e.notes||"";
+      var st=r?'<div class="stars">'+"★".repeat(r)+"☆".repeat(5-r)+"</div>":"";
+      var lab=i.kind==="suggestion"?(e.type==="Cinema"?"Movies":e.type)+" · suggestion":(e.type==="Cinema"?"Movies":e.type)+" · "+i.kind;
+      return '<div class="post"><div class="ph"><div class="av">Y</div><div><div class="who">You</div><div class="meta">Today'+(t?" "+t:"")+'</div></div>'+
+        '<button class="vis'+(share[e.id]?" on":"")+'" data-id="'+esc(e.id)+'">'+(share[e.id]?"Friends":"Only me")+'</button></div>'+
+        (note?'<div class="body">'+esc(note)+"</div>":"")+
+        '<div class="place '+i.cls+'"><b>'+esc(nameOf(e))+'</b><span class="kind">'+esc(lab)+"</span>"+st+"</div>"+
+        '<div class="acts"><div>Like</div><div>Comment</div><div>Share</div></div></div>';
+    }).join(""):'<div class="empty">Nothing yet today.<br>Mark a place visited or a film watched and it shows up here.</div>';
+  }
+  document.addEventListener("click",function(ev){
+    var c=ev.target.closest(".chip");if(c){filter=c.dataset.k;render();return}
+    var v=ev.target.closest(".vis");if(v){var id=v.dataset.id;if(share[id])delete share[id];else share[id]=true;try{localStorage.setItem("feedShare",JSON.stringify(share))}catch(e){}render()}
+  });
+  render();
+})();
+</script></body></html>
