@@ -60,6 +60,13 @@ body{background:#0e1117;color:#f2f2f5}
 .pic{width:36px;height:36px;border-radius:11px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;font-size:19px;flex:none}
 .place{display:flex;gap:12px;align-items:center}.pinfo{flex:1;min-width:0}
 .cic{font-size:18px;margin-right:2px}
+.acts{display:flex;align-items:center}
+.acts div.off{opacity:.45}
+.abtn{border:0;background:transparent;color:#fff;font:inherit;font-size:14px;font-weight:600;padding:8px 4px;width:100%}
+.abtn.del{color:#ffd1c9}
+.body textarea.edit{width:100%;box-sizing:border-box;border-radius:12px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.3);color:#fff;padding:10px 12px;font:inherit;font-size:16px;resize:none}
+.erow{display:flex;gap:8px;margin-top:8px}
+.sbtn{border:0;border-radius:999px;padding:8px 18px;font-weight:700;background:#ffa629;color:#1a1206}.sbtn.ghost{background:rgba(255,255,255,.2);color:#fff}
 .note{background:#171b24;color:#9aa3b2}
 </style></head><body>
 <div class="hdr"><button class="back" onclick="location.href='index.html'" aria-label="Back">‹</button><h1>Feed</h1></div>
@@ -71,53 +78,74 @@ body{background:#0e1117;color:#f2f2f5}
 <script>
 (function(){
   function rd(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+  function wr(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
   function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-  var all=rd("entries",[]),share=rd("feedShare",{}),day=rd("feedDay",null),filter="all";
+  var all=rd("entries",[]),share=rd("feedShare",{}),notes=rd("feedNotes",{}),hidden=rd("feedHidden",{}),posts=rd("feedPosts",[]);
+  var filter="all",editing=null,confirmDel=null;
   var now=new Date();function ymd(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
   var today=ymd(now);
   function dayOf(v){if(!v)return null;if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;var d=new Date(v);return isNaN(d)?null:ymd(d)}
   function timeOf(v){var d=new Date(v);return isNaN(d)||/^\d{4}-\d{2}-\d{2}$/.test(v)?"":String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
   function nameOf(e){return e.type==="Cinema"?e.movieName:e.type==="Other"?e.otherName:e.placeName}
-  var posts=rd("feedPosts",[]);
+  function icon(t){return t==="Cinema"?"\uD83C\uDFAC":t==="Drinks"?"\uD83C\uDF78":"\uD83C\uDF7D\uFE0F"}
+  function tname(t){return t==="Cinema"?"Movies":t}
   var items=[];
-  posts.forEach(function(p){ if(dayOf(p.t)===today) items.push({e:{id:p.id,type:"Post",text:p.text,name:p.name,etype:p.etype,rating:p.rating},kind:"post",when:p.t,cls:"p"}); });
-  all.forEach(function(e){
-    if(!e||!nameOf(e))return;
-    var done=e.checked&&(dayOf(e.dateVisited)===today||dayOf(e.checkedAt)===today);
-    var sug=dayOf(e.suggested)===today;
-    if(done){items.push({e:e,kind:e.type==="Cinema"?"watched":"visited",when:e.checkedAt||"",cls:e.type==="Cinema"?"w":""});}
-    if(sug){items.push({e:e,kind:"suggestion",when:e.suggested,cls:"s"});}
-  });
-  items.sort(function(a,b){return String(b.when).localeCompare(String(a.when))});
-  var cats={all:"All",post:"Posts",visited:"Visited",watched:"Watched",suggestion:"Suggested"};
+  function build(){
+    items=[];
+    posts.forEach(function(p){
+      if(dayOf(p.t)!==today||hidden[p.id])return;
+      var named=!!p.name;
+      items.push({key:p.id,kind:named?"added":"post",name:p.name,etype:p.etype,rating:p.rating,text:p.text||"",when:p.t,
+        cls:!named?"p":p.etype==="Cinema"?"w":p.etype==="Drinks"?"":"s",card:!named?"k-p":p.etype==="Cinema"?"k-w":p.etype==="Drinks"?"k-v":"k-s",isPost:true});
+    });
+    all.forEach(function(e){
+      if(!e||!nameOf(e))return;
+      if(!(e.checked&&(dayOf(e.dateVisited)===today||dayOf(e.checkedAt)===today)))return;
+      var kind=e.type==="Cinema"?"watched":"visited",key=kind+":"+e.id;
+      if(hidden[key])return;
+      items.push({key:key,kind:kind,name:nameOf(e),etype:e.type,rating:e.Rating||e.rating,text:notes[key]!=null?notes[key]:(e.note||e.notes||""),
+        when:e.checkedAt||e.dateVisited||"",cls:kind==="watched"?"w":"",card:kind==="watched"?"k-w":"k-v",isPost:false});
+    });
+    items.sort(function(a,b){return String(b.when).localeCompare(String(a.when))});
+  }
+  var cats={all:"All",added:"Added",visited:"Visited",watched:"Watched",post:"Posts"};
   function render(){
     var shown=items.filter(function(i){return filter==="all"||i.kind===filter});
-    var n=items.filter(function(i){return share[i.e.id]}).length;
-    document.getElementById("sub").textContent=items.length+" thing"+(items.length===1?"":"s")+" today · "+n+" shared with friends";
+    var n=items.filter(function(i){return share[i.key]}).length;
+    document.getElementById("sub").textContent=items.length+" thing"+(items.length===1?"":"s")+" today \u00B7 "+n+" shared with friends";
     document.getElementById("chips").innerHTML=Object.keys(cats).map(function(k){return '<button class="chip'+(k===filter?" on":"")+'" data-k="'+k+'">'+cats[k]+"</button>"}).join("");
     document.getElementById("list").innerHTML=shown.length?shown.map(function(i){
-      if(i.kind==="post"){var tp=timeOf(i.when),pe=i.e,pr=Math.max(0,Math.min(5,Math.round(Number(pe.rating)||0))),pbox="";
-        if(pe.name){pbox='<div class="place"><div class="pic">'+(pe.etype==="Cinema"?"🎬":pe.etype==="Drinks"?"🍸":"🍽️")+'</div><div class="pinfo"><b>'+esc(pe.name)+'</b><span class="kind">'+(pe.etype==="Cinema"?"Movies":esc(pe.etype))+' · comment</span>'+(pr?'<div class="stars">'+"★".repeat(pr)+"☆".repeat(5-pr)+"</div>":"")+'</div></div>';}
-        return '<div class="post '+(pe.name?(pe.etype==="Cinema"?"k-w":pe.etype==="Drinks"?"k-v":"k-s"):"k-p")+'"><div class="ph"><div class="av">'+(pe.name?"Y":"💬")+'</div><div><div class="who">You</div><div class="meta">Today'+(tp?" "+tp:"")+'</div></div><button class="vis'+(share[i.e.id]?" on":"")+'" data-id="'+esc(i.e.id)+'">'+(share[i.e.id]?"Friends":"Only me")+'</button></div><div class="body">'+esc(i.e.text)+'</div>'+pbox+'<div class="acts"><div>Like</div><div>Comment</div><div>Share</div></div></div>';}
-      var e=i.e,r=Math.max(0,Math.min(5,Math.round(Number(e.Rating||e.rating)||0))),t=timeOf(i.when),note=e.note||e.notes||"";
-      var st=r?'<div class="stars">'+"★".repeat(r)+"☆".repeat(5-r)+"</div>":"";
-      var lab=i.kind==="suggestion"?(e.type==="Cinema"?"Movies":e.type)+" · suggestion":(e.type==="Cinema"?"Movies":e.type)+" · "+i.kind;
-      return '<div class="post k-'+(i.kind==="watched"?"w":i.kind==="suggestion"?"s":"v")+'"><div class="ph"><div class="av">Y</div><div><div class="who">You</div><div class="meta">Today'+(t?" "+t:"")+'</div></div>'+
-        '<button class="vis'+(share[e.id]?" on":"")+'" data-id="'+esc(e.id)+'">'+(share[e.id]?"Friends":"Only me")+'</button></div>'+
-        (note?'<div class="body">'+esc(note)+"</div>":"")+
-        '<div class="place '+i.cls+'"><div class="pic">'+(e.type==="Cinema"?"🎬":e.type==="Drinks"?"🍸":"🍽️")+'</div><div class="pinfo"><b>'+esc(nameOf(e))+'</b><span class="kind">'+esc(lab)+"</span>"+st+"</div></div>"+
-        '<div class="acts"><div>Like</div><div>Comment</div><div>Share</div></div></div>';
-    }).join(""):'<div class="empty">Nothing yet today.<br>Mark a place visited or a film watched and it shows up here.</div>';
+      var t=timeOf(i.when),r=Math.max(0,Math.min(5,Math.round(Number(i.rating)||0))),k=esc(i.key);
+      var body=editing===i.key?
+        '<div class="body"><textarea class="edit" data-k="'+k+'" rows="3" placeholder="Write a comment...">'+esc(i.text)+'</textarea><div class="erow"><button class="sbtn" data-save="'+k+'">Save</button><button class="sbtn ghost" data-cancel="1">Cancel</button></div></div>':
+        (i.text?'<div class="body">'+esc(i.text)+'</div>':"");
+      var box=i.name?'<div class="place '+i.cls+'"><div class="pic">'+icon(i.etype)+'</div><div class="pinfo"><b>'+esc(i.name)+'</b><span class="kind">'+esc(tname(i.etype))+' \u00B7 '+i.kind+'</span>'+(r?'<div class="stars">'+"\u2605".repeat(r)+"\u2606".repeat(5-r)+'</div>':"")+'</div></div>':"";
+      return '<div class="post '+i.card+'"><div class="ph"><div class="av">'+(i.name?"Y":"\uD83D\uDCAC")+'</div><div><div class="who">You</div><div class="meta">Today'+(t?" "+t:"")+'</div></div>'+
+        '<button class="vis'+(share[i.key]?" on":"")+'" data-id="'+k+'">'+(share[i.key]?"Friends":"Only me")+'</button></div>'+body+box+
+        '<div class="acts"><div class="off">Like</div><div><button class="abtn" data-edit="'+k+'">'+(i.text?"Edit comment":"Add comment")+'</button></div><div><button class="abtn del" data-del="'+k+'">'+(confirmDel===i.key?"Tap again to delete":"Delete")+'</button></div></div></div>';
+    }).join(""):'<div class="empty">Nothing in your feed today.<br>Open a place or film and tap \uD83D\uDCF0 Add to feed, or mark something visited or watched.</div>';
   }
+  function find(key){return items.filter(function(i){return i.key===key})[0]}
   document.addEventListener("click",function(ev){
-    var c=ev.target.closest(".chip");if(c){filter=c.dataset.k;render();return}
-    var v=ev.target.closest(".vis");if(v){var id=v.dataset.id;if(share[id])delete share[id];else share[id]=true;try{localStorage.setItem("feedShare",JSON.stringify(share))}catch(e){}render()}
+    var t=ev.target,c=t.closest(".chip");if(c){filter=c.dataset.k;render();return}
+    var v=t.closest(".vis");if(v){var id=v.dataset.id;if(share[id])delete share[id];else share[id]=true;wr("feedShare",share);render();return}
+    var ed=t.closest("[data-edit]");if(ed){editing=ed.dataset.edit;confirmDel=null;render();var ta=document.querySelector("textarea.edit");if(ta)ta.focus();return}
+    if(t.closest("[data-cancel]")){editing=null;render();return}
+    var sv=t.closest("[data-save]");if(sv){var key=sv.dataset.save,ta2=document.querySelector("textarea.edit"),txt=ta2?ta2.value.trim():"";
+      var p=posts.filter(function(x){return x.id===key})[0];
+      if(p){p.text=txt;wr("feedPosts",posts)}else{notes[key]=txt;wr("feedNotes",notes)}
+      editing=null;build();render();return}
+    var dl=t.closest("[data-del]");if(dl){var dk=dl.dataset.del;
+      if(confirmDel!==dk){confirmDel=dk;render();return}
+      var it=find(dk);
+      if(it&&it.isPost){posts=posts.filter(function(x){return x.id!==dk});wr("feedPosts",posts)}else{hidden[dk]=true;wr("feedHidden",hidden)}
+      delete share[dk];wr("feedShare",share);confirmDel=null;build();render();return}
+    if(confirmDel){confirmDel=null;render()}
   });
   document.getElementById("postBtn").onclick=function(){var t=document.getElementById("txt").value.trim();if(!t)return;
-    var id="p"+Date.now();var p={id:id,text:t,t:new Date().toISOString()};posts.push(p);share[id]=true;
-    try{localStorage.setItem("feedPosts",JSON.stringify(posts));localStorage.setItem("feedShare",JSON.stringify(share))}catch(e){}
-    items.push({e:{id:id,type:"Post",text:t},kind:"post",when:p.t,cls:"p"});items.sort(function(a,b){return String(b.when).localeCompare(String(a.when))});
-    document.getElementById("txt").value="";filter="all";render();};
-  render();
+    var id="p"+Date.now();posts.push({id:id,text:t,t:new Date().toISOString()});share[id]=true;
+    wr("feedPosts",posts);wr("feedShare",share);
+    document.getElementById("txt").value="";filter="all";build();render();};
+  build();render();
 })();
 </script></body></html>
