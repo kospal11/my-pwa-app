@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="app.css?v=58">
+  <link rel="stylesheet" href="app.css?v=59">
   <script src="theme.js"></script>
   <script src="share.js"></script>
   <script src="photos.js"></script>
@@ -2113,6 +2113,9 @@ migrateLists();
 	  <button class="icon-btn" aria-label="Add to a list" title="Add to list"
 		onclick="openAddToListPanel('${entry.id}')"><svg class="pui" aria-hidden="true"><use href="#pui-addlist"/></svg></button>
 
+	  <button class="icon-btn${entry.suggested ? ' sug-on' : ''}" aria-label="Suggest to friends" title="${entry.suggested ? 'Suggested to friends (tap to undo)' : 'Suggest to friends'}"
+		onclick="toggleSuggest('${escHtml(String(entry.id))}', this)" style="font-size:16px;line-height:1">📣</button>
+
 		${entry.type === "Other" && entry.isContainer ? `
 	  <button class="icon-btn" onclick="showContainerScreen('${entry.id}')">
 		<i class="fa-solid fa-folder-open"></i>
@@ -2162,6 +2165,19 @@ migrateLists();
 	}
 
 		
+	// "Suggest to friends": marks the entry so it shows in the Feed as a suggestion (today's date)
+	function toggleSuggest(id, btn) {
+	  const entries = JSON.parse(localStorage.getItem("entries")) || [];
+	  const lists = JSON.parse(localStorage.getItem("lists")) || {};
+	  const on = !entries.concat(...Object.values(lists).map(l => l.items || [])).find(e => e && e.id == id && e.suggested);
+	  const apply = e => { if (e && e.id == id) { if (on) e.suggested = new Date().toISOString(); else delete e.suggested; } };
+	  entries.forEach(apply);
+	  Object.values(lists).forEach(l => (l.items || []).forEach(apply));
+	  localStorage.setItem("entries", JSON.stringify(entries));
+	  localStorage.setItem("lists", JSON.stringify(lists));
+	  if (btn) { btn.classList.toggle("sug-on", on); btn.title = on ? "Suggested to friends (tap to undo)" : "Suggest to friends"; }
+	}
+
 	function toggleCheck(button) {
 	  const id = button.dataset.id;
 
