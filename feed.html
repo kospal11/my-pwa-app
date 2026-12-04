@@ -80,7 +80,7 @@ body{background:#0e1117;color:#f2f2f5}
   function nameOf(e){return e.type==="Cinema"?e.movieName:e.type==="Other"?e.otherName:e.placeName}
   var posts=rd("feedPosts",[]);
   var items=[];
-  posts.forEach(function(p){ if(dayOf(p.t)===today) items.push({e:{id:p.id,type:"Post",text:p.text},kind:"post",when:p.t,cls:"p"}); });
+  posts.forEach(function(p){ if(dayOf(p.t)===today) items.push({e:{id:p.id,type:"Post",text:p.text,name:p.name,etype:p.etype,rating:p.rating},kind:"post",when:p.t,cls:"p"}); });
   all.forEach(function(e){
     if(!e||!nameOf(e))return;
     var done=e.checked&&(dayOf(e.dateVisited)===today||dayOf(e.checkedAt)===today);
@@ -96,7 +96,9 @@ body{background:#0e1117;color:#f2f2f5}
     document.getElementById("sub").textContent=items.length+" thing"+(items.length===1?"":"s")+" today · "+n+" shared with friends";
     document.getElementById("chips").innerHTML=Object.keys(cats).map(function(k){return '<button class="chip'+(k===filter?" on":"")+'" data-k="'+k+'">'+cats[k]+"</button>"}).join("");
     document.getElementById("list").innerHTML=shown.length?shown.map(function(i){
-      if(i.kind==="post"){var tp=timeOf(i.when);return '<div class="post k-p"><div class="ph"><div class="av">💬</div><div><div class="who">You</div><div class="meta">Today'+(tp?" "+tp:"")+'</div></div><button class="vis'+(share[i.e.id]?" on":"")+'" data-id="'+esc(i.e.id)+'">'+(share[i.e.id]?"Friends":"Only me")+'</button></div><div class="body">'+esc(i.e.text)+'</div><div class="acts"><div>Like</div><div>Comment</div><div>Share</div></div></div>';}
+      if(i.kind==="post"){var tp=timeOf(i.when),pe=i.e,pr=Math.max(0,Math.min(5,Math.round(Number(pe.rating)||0))),pbox="";
+        if(pe.name){pbox='<div class="place"><div class="pic">'+(pe.etype==="Cinema"?"🎬":pe.etype==="Drinks"?"🍸":"🍽️")+'</div><div class="pinfo"><b>'+esc(pe.name)+'</b><span class="kind">'+(pe.etype==="Cinema"?"Movies":esc(pe.etype))+' · comment</span>'+(pr?'<div class="stars">'+"★".repeat(pr)+"☆".repeat(5-pr)+"</div>":"")+'</div></div>';}
+        return '<div class="post '+(pe.name?(pe.etype==="Cinema"?"k-w":pe.etype==="Drinks"?"k-v":"k-s"):"k-p")+'"><div class="ph"><div class="av">'+(pe.name?"Y":"💬")+'</div><div><div class="who">You</div><div class="meta">Today'+(tp?" "+tp:"")+'</div></div><button class="vis'+(share[i.e.id]?" on":"")+'" data-id="'+esc(i.e.id)+'">'+(share[i.e.id]?"Friends":"Only me")+'</button></div><div class="body">'+esc(i.e.text)+'</div>'+pbox+'<div class="acts"><div>Like</div><div>Comment</div><div>Share</div></div></div>';}
       var e=i.e,r=Math.max(0,Math.min(5,Math.round(Number(e.Rating||e.rating)||0))),t=timeOf(i.when),note=e.note||e.notes||"";
       var st=r?'<div class="stars">'+"★".repeat(r)+"☆".repeat(5-r)+"</div>":"";
       var lab=i.kind==="suggestion"?(e.type==="Cinema"?"Movies":e.type)+" · suggestion":(e.type==="Cinema"?"Movies":e.type)+" · "+i.kind;

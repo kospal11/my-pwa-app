@@ -2113,8 +2113,8 @@ migrateLists();
 	  <button class="icon-btn" aria-label="Add to a list" title="Add to list"
 		onclick="openAddToListPanel('${entry.id}')"><svg class="pui" aria-hidden="true"><use href="#pui-addlist"/></svg></button>
 
-	  <button class="icon-btn${entry.suggested ? ' sug-on' : ''}" aria-label="Suggest to friends" title="${entry.suggested ? 'Suggested to friends (tap to undo)' : 'Suggest to friends'}"
-		onclick="toggleSuggest('${escHtml(String(entry.id))}', this)" style="font-size:16px;line-height:1">📣</button>
+	  <button class="icon-btn" aria-label="Post to feed" title="Post a comment to the feed"
+		onclick="openFeedPost('${escHtml(String(entry.id))}')" style="font-size:16px;line-height:1">💬</button>
 
 		${entry.type === "Other" && entry.isContainer ? `
 	  <button class="icon-btn" onclick="showContainerScreen('${entry.id}')">
@@ -2165,17 +2165,43 @@ migrateLists();
 	}
 
 		
-	// "Suggest to friends": marks the entry so it shows in the Feed as a suggestion (today's date)
-	function toggleSuggest(id, btn) {
+	// "Post to feed": write a comment about a place or film; it shows in the Feed (Friends by default)
+	function openFeedPost(id) {
 	  const entries = JSON.parse(localStorage.getItem("entries")) || [];
-	  const lists = JSON.parse(localStorage.getItem("lists")) || {};
-	  const on = !entries.concat(...Object.values(lists).map(l => l.items || [])).find(e => e && e.id == id && e.suggested);
-	  const apply = e => { if (e && e.id == id) { if (on) e.suggested = new Date().toISOString(); else delete e.suggested; } };
-	  entries.forEach(apply);
-	  Object.values(lists).forEach(l => (l.items || []).forEach(apply));
-	  localStorage.setItem("entries", JSON.stringify(entries));
-	  localStorage.setItem("lists", JSON.stringify(lists));
-	  if (btn) { btn.classList.toggle("sug-on", on); btn.title = on ? "Suggested to friends (tap to undo)" : "Suggest to friends"; }
+	  const e = entries.find(x => x.id == id);
+	  if (!e) return;
+	  const name = e.placeName || e.movieName || e.otherName || "";
+	  document.querySelectorAll(".entry-item.menu-open").forEach(x => x.classList.remove("menu-open"));
+	  let ov = document.getElementById("fpOverlay");
+	  if (ov) ov.remove();
+	  ov = document.createElement("div");
+	  ov.id = "fpOverlay";
+	  ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.6);display:flex;align-items:flex-end";
+	  ov.innerHTML = '<div style="width:100%;background:#171b24;border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));color:#fff">' +
+	    '<div style="font-size:12px;letter-spacing:.08em;color:#ffa629;font-weight:700">POST TO FEED</div>' +
+	    '<div style="font-size:20px;font-weight:700;margin:4px 0 10px"></div>' +
+	    '<textarea id="fpText" rows="3" placeholder="Your comment, e.g. Great lamb, go early" style="box-sizing:border-box;width:100%;border-radius:14px;border:1px solid #2a3040;background:#0e1117;color:#fff;padding:10px 12px;font:inherit;font-size:16px"></textarea>' +
+	    '<label style="display:flex;gap:8px;align-items:center;margin:10px 0;font-size:14px"><input type="checkbox" id="fpShare" checked> Visible to friends</label>' +
+	    '<div style="display:flex;gap:10px"><button id="fpCancel" style="flex:1;border:0;border-radius:999px;padding:12px;background:#262c38;color:#fff;font-weight:600">Cancel</button>' +
+	    '<button id="fpGo" style="flex:1;border:0;border-radius:999px;padding:12px;background:#ffa629;color:#1a1206;font-weight:700">Post</button></div></div>';
+	  document.body.appendChild(ov);
+	  ov.querySelector("div div:nth-child(2)").textContent = name;
+	  const close = () => ov.remove();
+	  ov.addEventListener("click", ev => { if (ev.target === ov) close(); });
+	  document.getElementById("fpCancel").onclick = close;
+	  document.getElementById("fpGo").onclick = () => {
+	    const text = document.getElementById("fpText").value.trim();
+	    if (!text) return;
+	    const rd = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (x) { return d; } };
+	    const posts = rd("feedPosts", []), share = rd("feedShare", {});
+	    const pid = "p" + Date.now();
+	    posts.push({ id: pid, text: text, t: new Date().toISOString(), entryId: e.id, name: name, etype: e.type, rating: Number(e.Rating) || 0 });
+	    if (document.getElementById("fpShare").checked) share[pid] = true;
+	    localStorage.setItem("feedPosts", JSON.stringify(posts));
+	    localStorage.setItem("feedShare", JSON.stringify(share));
+	    close();
+	  };
+	  setTimeout(() => { const t = document.getElementById("fpText"); if (t) t.focus(); }, 50);
 	}
 
 	function toggleCheck(button) {
