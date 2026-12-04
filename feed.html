@@ -84,10 +84,9 @@ body{background:#0e1117;color:#f2f2f5}
   all.forEach(function(e){
     if(!e||!nameOf(e))return;
     var done=e.checked&&(dayOf(e.dateVisited)===today||dayOf(e.checkedAt)===today);
-    var added=!e.checked&&dayOf(e.dateAdded)===today;
-    if(!done&&!added)return;
-    var kind=done?(e.type==="Cinema"?"watched":"visited"):"suggestion";
-    items.push({e:e,kind:kind,when:e.checkedAt||e.dateAdded||"",cls:kind==="watched"?"w":kind==="suggestion"?"s":""});
+    var sug=dayOf(e.suggested)===today;
+    if(done){items.push({e:e,kind:e.type==="Cinema"?"watched":"visited",when:e.checkedAt||"",cls:e.type==="Cinema"?"w":""});}
+    if(sug){items.push({e:e,kind:"suggestion",when:e.suggested,cls:"s"});}
   });
   items.sort(function(a,b){return String(b.when).localeCompare(String(a.when))});
   var cats={all:"All",post:"Posts",visited:"Visited",watched:"Watched",suggestion:"Suggested"};

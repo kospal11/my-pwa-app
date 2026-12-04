@@ -1269,3 +1269,5 @@ body[data-view="small"] .entry-item .button-groups { flex: none; width: auto; fl
 body[data-view="small"] .entry-item .button-groups .icon-btn { width: 32px; height: 32px; }
 /* empty messages keep the full width in the grid */
 body[data-view="grid"] #movieList > :not(.entry-item) { grid-column: 1 / -1; }
+
+.icon-btn.sug-on { background: #ffa629 !important; }

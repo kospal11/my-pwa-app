@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="app.css?v=50">
+  <link rel="stylesheet" href="app.css?v=51">
   <script src="theme.js"></script>
   <script src="share.js"></script>
   <script src="photos.js"></script>
@@ -267,6 +267,7 @@
 			<a href="${googleMapsLink}" target="_blank" rel="noopener" class="icon-btn" aria-label="Map" title="Map"><svg class="pui" aria-hidden="true"><use href="#pui-pin"/></svg></a>
 			<button class="icon-btn" aria-label="Photos" title="Photos" onclick="PhotoUI.openEntry('${escHtml(entry.id)}')"><svg class="pui" aria-hidden="true"><use href="#pui-cam"/></svg></button>
 			<button class="icon-btn" aria-label="Send to a friend" title="Send" data-label="${escHtml(Share.nameOf(entry))}" onclick="SendCard.openSheet('e', '${escHtml(String(entry.id))}', this.dataset.label)"><svg class="pui" aria-hidden="true"><use href="#pui-send"/></svg></button>
+			<button class="icon-btn${entry.suggested ? ' sug-on' : ''}" aria-label="Suggest to friends" title="${entry.suggested ? 'Suggested to friends (tap to undo)' : 'Suggest to friends'}" onclick="toggleSuggest('${escHtml(String(entry.id))}', this)" style="font-size:16px;line-height:1">📣</button>
 			<button class="icon-btn danger" aria-label="Remove from list" title="Remove" onclick="deleteItem(localStorage.getItem('currentList'), ${Number(entry.index)})"><svg class="pui" aria-hidden="true"><use href="#pui-trash"/></svg></button>
 		  </div>
 
@@ -274,6 +275,19 @@
 	  `;
 	}
 
+
+	// "Suggest to friends": marks the entry so it shows in the Feed as a suggestion (today's date)
+	function toggleSuggest(id, btn) {
+	  const entries = JSON.parse(localStorage.getItem("entries")) || [];
+	  const lists = JSON.parse(localStorage.getItem("lists")) || {};
+	  const on = !entries.concat(...Object.values(lists).map(l => l.items || [])).find(e => e && e.id == id && e.suggested);
+	  const apply = e => { if (e && e.id == id) { if (on) e.suggested = new Date().toISOString(); else delete e.suggested; } };
+	  entries.forEach(apply);
+	  Object.values(lists).forEach(l => (l.items || []).forEach(apply));
+	  localStorage.setItem("entries", JSON.stringify(entries));
+	  localStorage.setItem("lists", JSON.stringify(lists));
+	  if (btn) { btn.classList.toggle("sug-on", on); btn.title = on ? "Suggested to friends (tap to undo)" : "Suggest to friends"; }
+	}
 
 	function buildEntrySummary(entry) {
 	  if (entry.type === "Cinema") {
