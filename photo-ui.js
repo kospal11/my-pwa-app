@@ -227,6 +227,7 @@
       (window.SendCard ? '<button type="button" class="es-i" id="esSend" aria-label="Send to a friend" title="Send">' + ic("send") + '</button>' : "") +
       (top && typeof window.openAlarmPicker === "function" ? '<button type="button" class="es-i" id="esAlarm" aria-label="Reminder" title="Reminder">' + ic("alarm") + '</button>' : "") +
       (top && typeof window.openAddToListPanel === "function" ? '<button type="button" class="es-i" id="esAddList" aria-label="Add to a list" title="Add to list">' + ic("addlist") + '</button>' : "") +
+      (top && typeof window.openFeedPost === "function" ? '<button type="button" class="es-i" id="esFeed" aria-label="Post to feed" title="Post a comment to the feed" style="font-size:18px;line-height:1">\uD83D\uDCAC</button>' : "") +
       (canEdit ? '<button type="button" class="es-i" id="esEdit" aria-label="Edit" title="Edit">' + ic("edit") + '</button>' : "") +
       (top && typeof window.deleteEntry === "function" ? '<button type="button" class="es-i danger" id="esDel" aria-label="Delete" title="Delete">' + ic("trash") + '</button>' : "") +
       '</div><div class="es-actions"><button type="button" class="es-btn primary" id="esClose">Done</button></div>';
@@ -282,6 +283,7 @@
     wire("esSend", function (c) { SendCard.openSheet("e", String(c), name); });
     wire("esAlarm", function (c) { window.openAlarmPicker(c); });
     wire("esAddList", function (c) { window.openAddToListPanel(c); });
+    wire("esFeed", function (c) { window.openFeedPost(String(c)); });
     wire("esDel", function (c) { window.deleteEntry(c); });
     var edit = document.getElementById("esEdit");
     if (edit) edit.onclick = function () { var f = cur.onEdit; closeEntry(); f(); };
