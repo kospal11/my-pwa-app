@@ -70,10 +70,10 @@ body{background:#0e1117;color:#f2f2f5}
 .note{background:#171b24;color:#9aa3b2}
 /* poster: keeps the same proportions as in the lists (2:3), nothing cropped */
 .place{align-items:center}
-.fposter{position:relative;flex:none;width:112px;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background-size:cover;background-position:center;background-repeat:no-repeat;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+.fposter{position:relative;flex:none;width:76px;aspect-ratio:2/3;border-radius:12px;overflow:hidden;background-size:cover;background-position:center;background-repeat:no-repeat;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 .fposter.is-poster{background-size:contain;background-color:#000}
 .fposter>.ic,.fposter .pthumb-count{display:none}
-.fposter .fico{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40px}
+.fposter .fico{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px}
 .fposter.has-photo .fico{display:none}
 .ph-food{background-color:#7A2E1B;background-image:linear-gradient(145deg,#A8431F,#5E200F)}
 .ph-drinks{background-color:#0E3B47;background-image:linear-gradient(145deg,#1A6E7F,#0E3B47)}
@@ -81,7 +81,7 @@ body{background:#0e1117;color:#f2f2f5}
 .ph-other{background-color:#1F4527;background-image:linear-gradient(145deg,#3E7A4B,#1F4527)}
 .fposter.has-photo{background-image:none}
 .pposter{display:none}
-.fposter:not(.has-photo) .pposter{display:flex;flex-direction:column;position:absolute;inset:0;padding:12px;color:#fff;text-align:left}
+.fposter:not(.has-photo) .pposter{display:flex;flex-direction:column;position:absolute;left:0;top:0;width:112px;height:168px;transform:scale(.6786);transform-origin:0 0;padding:12px;color:#fff;text-align:left}
 .pposter .pp-top{display:flex;justify-content:space-between;font-size:8px;letter-spacing:.14em;font-weight:700;opacity:.85;position:relative;z-index:1}
 .pposter .pp-big{position:absolute;right:-6px;bottom:-16px;font-size:92px;font-weight:800;line-height:1;letter-spacing:-.06em;color:rgba(255,255,255,.14);pointer-events:none}
 .pposter .pp-rule{height:1px;background:rgba(255,255,255,.35);margin:6px 0;position:relative;z-index:1}
