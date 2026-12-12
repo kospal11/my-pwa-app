@@ -196,6 +196,14 @@
         }
       }
     }
+    // a shop's own e-receipt link (the QR holds only an address; the amount lives on the page behind it)
+    m = /^(https?:\/\/([^\/\s]+)\S*)$/i.exec(t);
+    if (m) {
+      out.name = /abmarket/i.test(m[2]) ? "AB Vassilopoulos" : "Receipt";
+      out.due = today(); out.paidAt = new Date().toISOString(); out.paid = true; out.receipt = true; out.linkOnly = true;
+      out.note = m[1]; out.found = 1;
+      return out;
+    }
     // provider / bill name: "ΛΟΓΑΡΙΑΣΜΟΣ ΔΕΗ Fiber, ΑΡ." or a known company
     m = /(?:ΛΟΓΑΡΙΑΣΜΟΣ|ΛΟΓΑΡΙΑΣΜΟΥ|BILL)\s+([^,.\d]{2,40}?)\s*(?:,|\.|ΑΡ\b|NO\b|$)/i.exec(t);
     if (m) out.name = m[1].trim();

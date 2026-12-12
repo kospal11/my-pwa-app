@@ -290,7 +290,7 @@
     if (r.paid) { form.paid = true; form.paidAt = r.paidAt; form.remind = -1; drawChips(); showPaid(); }
     $("bPasteBox").style.display = "none";
     var f = $("bFilled");
-    f.textContent = r.found ? "Filled from the text – check it, then Save." : "Couldn't read a bill in that text – fill it in by hand.";
+    f.textContent = r.linkOnly ? "Receipt link saved in the note – type the amount." : r.found ? "Filled from the text – check it, then Save." : "Couldn't read a bill in that text – fill it in by hand.";
     f.style.display = "block";
     $("bErr").style.display = "none";
   }
