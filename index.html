@@ -186,7 +186,7 @@
               <svg class="ic" style="width:18px;height:18px"><use href="#i-shuffle"/></svg>
               Pick again
             </button>
-            <button id="pickGoodBtn" type="button" class="pick-good" style="display:none;" onclick="pickGood()" aria-label="Good choice"><span class="pg-ico">👍</span><span class="pg-lbl">Good choice</span></button>
+            <button id="pickGoodBtn" type="button" class="pick-good" style="display:none;" onclick="pickGood()" aria-label="Good choice"><span class="pg-ico">🤍</span><span class="pg-lbl">Good choice</span></button>
           </div>
           <div id="heroSoon" style="display:none"><div id="soonBody"></div></div>
         </div>
@@ -802,7 +802,7 @@ function heroPickUI() {
   let liked = null; try { liked = JSON.parse(localStorage.getItem("pickLiked")); } catch (x) {}
   const on = !!(e && liked && liked.id === String(e.id) && liked.date === new Date().toISOString().split("T")[0]);
   b.classList.toggle("on", on);
-  b.querySelector(".pg-lbl").textContent = on ? "Good choice ✓" : "Good choice";
+  b.querySelector(".pg-ico").textContent = on ? "❤️" : "🤍";
   const box = document.getElementById("movieSuggestion");
   if (box) box.classList.toggle("tappable", !!e);
 }
