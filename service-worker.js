@@ -1,4 +1,4 @@
-const CACHE_NAME = "category-tracker-v36";  // bump this on every release so users get the new files
+const CACHE_NAME = "category-tracker-v37";  // bump this on every release so users get the new files
 
 const FILES_TO_CACHE = [
   "./",
@@ -44,7 +44,7 @@ self.addEventListener("install", (event) => {
       console.log("Caching app shell");
       // Cache each file on its own, so one missing file does not stop the rest from caching
       return Promise.all(
-        FILES_TO_CACHE.map((url) => cache.add(url).catch((err) => console.warn("Not cached:", url, err)))
+        FILES_TO_CACHE.map((url) => cache.add(new Request(url, { cache: "reload" })).catch((err) => console.warn("Not cached:", url, err)))
       );
     })
   );
@@ -71,6 +71,12 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   // Only handle GET requests
   if (event.request.method !== "GET") return;
+
+  // The manifest is always read fresh (it decides the install name and the Share menu entry)
+  if (new URL(event.request.url).pathname.endsWith("/manifest.json")) {
+    event.respondWith(fetch(event.request).catch(() => caches.match(event.request)));
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request, event.request.mode === "navigate" ? { ignoreSearch: true } : undefined).then((cachedResponse) => {
