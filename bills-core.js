@@ -178,6 +178,24 @@
     var t = String(text || "").replace(/\s+/g, " ").trim(), out = { name: "", amount: "", due: "", note: "", found: 0 };
     if (!t) return out;
     var m;
+    // Greek retail receipt QR: https://www1.aade.gr/tameiakes/myweb/q1.php?SIG=<device 11><number 8><signature><YYMMDDHHMM><amount>
+    m = /SIG=([A-Za-z0-9]+\.\d{2})/.exec(t);
+    if (m) {
+      var sig = m[1], tail = /(\d+)\.(\d{2})$/.exec(sig), D = tail[1], cents = tail[2];
+      for (var k = 1; k <= 6 && k + 10 <= D.length; k++) {
+        var dt = D.slice(D.length - k - 10, D.length - k), yy = +dt.slice(0, 2), mo = +dt.slice(2, 4), dd = +dt.slice(4, 6), hh = +dt.slice(6, 8), mi = +dt.slice(8, 10);
+        if (yy >= 20 && yy <= 39 && mo >= 1 && mo <= 12 && dd >= 1 && dd <= 31 && hh <= 23 && mi <= 59) {
+          var when = new Date(2000 + yy, mo - 1, dd, hh, mi);
+          out.name = "Receipt";
+          out.amount = parseFloat(D.slice(D.length - k) + "." + cents);
+          out.due = ymd(when); out.paidAt = when.toISOString(); out.paid = true; out.receipt = true;
+          var url = /(https?:\/\/\S+)/i.exec(t);
+          out.note = "Receipt " + sig.slice(0, 11) + " #" + sig.slice(11, 19) + (url ? " · " + url[1] : "");
+          out.found = 3;
+          return out;
+        }
+      }
+    }
     // provider / bill name: "ΛΟΓΑΡΙΑΣΜΟΣ ΔΕΗ Fiber, ΑΡ." or a known company
     m = /(?:ΛΟΓΑΡΙΑΣΜΟΣ|ΛΟΓΑΡΙΑΣΜΟΥ|BILL)\s+([^,.\d]{2,40}?)\s*(?:,|\.|ΑΡ\b|NO\b|$)/i.exec(t);
     if (m) out.name = m[1].trim();
