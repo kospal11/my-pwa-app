@@ -1271,3 +1271,13 @@ body[data-view="small"] .entry-item .button-groups .icon-btn { width: 32px; heig
 body[data-view="grid"] #movieList > :not(.entry-item) { grid-column: 1 / -1; }
 
 .icon-btn.sug-on { background: #ffa629 !important; }
+
+/* Tonight's pick: tap the name or poster to edit; "good choice" mark */
+.hero-actions { display: flex; align-items: center; gap: 8px; }
+#movieSuggestion.tappable b { cursor: pointer; text-decoration: underline dotted rgba(255,255,255,0.5); text-underline-offset: 4px; }
+#movieSuggestion.tappable b::after { content: " ✎"; font-size: 0.8rem; opacity: 0.8; }
+#moviePoster { cursor: pointer; }
+.pick-good { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 50px; height: 50px; border: 1.5px solid rgba(255,255,255,0.55); background: rgba(0,0,0,0.25); color: #fff; border-radius: 50%; padding: 0; }
+.pick-good .pg-ico { font-size: 1.4rem; line-height: 1; }
+.pick-good .pg-lbl { display: none; }
+.pick-good.on { background: #ffa629; border-color: #ffa629; color: #1a1206; }

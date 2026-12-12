@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="app.css?v=59">
+  <link rel="stylesheet" href="app.css?v=60">
   <script src="theme.js"></script>
   <script src="share.js"></script>
   <script src="photos.js"></script>
@@ -186,6 +186,7 @@
               <svg class="ic" style="width:18px;height:18px"><use href="#i-shuffle"/></svg>
               Pick again
             </button>
+            <button id="pickGoodBtn" type="button" class="pick-good" style="display:none;" onclick="pickGood()" aria-label="Good choice"><span class="pg-ico">👍</span><span class="pg-lbl">Good choice</span></button>
           </div>
           <div id="heroSoon" style="display:none"><div id="soonBody"></div></div>
         </div>
@@ -746,6 +747,7 @@ function getDailyMovieSuggestion() {
   const suggestion = `Today's ${genre.toUpperCase()} pick: <b>${pick.movieName}</b>`;
 
   // Save it
+  localStorage.setItem("movieSuggestionId", String(pick.id));
   localStorage.setItem("movieSuggestionDate", today);
   localStorage.setItem("movieSuggestionText", suggestion);
   localStorage.setItem("movieSuggestionGenre", genre);
@@ -763,6 +765,7 @@ document.getElementById("pickAgainBtn").style.display = "inline-block";
   const suggestion = getDailyMovieSuggestion();
   box.innerHTML = suggestion;
   box.style.display = "block";
+  heroPickUI();
 
   // Extract movie name from suggestion
   const movieName = suggestion.match(/<b>(.*?)<\/b>/)?.[1];
@@ -781,18 +784,54 @@ document.getElementById("pickAgainBtn").style.display = "inline-block";
 }
 
 
+// Tonight's pick: open the film to edit it, and a "good choice" mark
+function heroPickEntry() {
+  let id = localStorage.getItem("movieSuggestionId");
+  const all = JSON.parse(localStorage.getItem("entries") || "[]");
+  let e = id ? all.find(x => x && String(x.id) === id) : null;
+  if (!e) {
+    const name = (localStorage.getItem("movieSuggestionText") || "").match(/<b>(.*?)<\/b>/)?.[1];
+    if (name) e = all.find(x => x && x.type === "Cinema" && x.movieName === name);
+  }
+  return e || null;
+}
+function heroPickUI() {
+  const e = heroPickEntry(), b = document.getElementById("pickGoodBtn");
+  if (!b) return;
+  b.style.display = e && heroT === "pick" ? "" : "none";
+  let liked = null; try { liked = JSON.parse(localStorage.getItem("pickLiked")); } catch (x) {}
+  const on = !!(e && liked && liked.id === String(e.id) && liked.date === new Date().toISOString().split("T")[0]);
+  b.classList.toggle("on", on);
+  b.querySelector(".pg-lbl").textContent = on ? "Good choice ✓" : "Good choice";
+  const box = document.getElementById("movieSuggestion");
+  if (box) box.classList.toggle("tappable", !!e);
+}
+function pickGood() {
+  const e = heroPickEntry(); if (!e) return;
+  const key = "pickLiked", today = new Date().toISOString().split("T")[0];
+  let liked = null; try { liked = JSON.parse(localStorage.getItem(key)); } catch (x) {}
+  if (liked && liked.id === String(e.id) && liked.date === today) localStorage.removeItem(key);
+  else localStorage.setItem(key, JSON.stringify({ id: String(e.id), date: today }));
+  heroPickUI();
+}
+function openHeroPick() { const e = heroPickEntry(); if (e && window.PhotoUI) PhotoUI.openEntry(e.id); }
+document.addEventListener("click", function (ev) {
+  const t = ev.target;
+  if (t.closest && (t.closest("#movieSuggestion b") || t.closest("#moviePoster"))) openHeroPick();
+});
+
 let heroT = "pick", heroList = [], heroIdx = 0, heroTimer = null, heroHold = null;
   function heroTab(t) {
     heroT = t === "soon" ? "soon" : "pick";
     document.getElementById("htPick").classList.toggle("is-on", heroT === "pick");
     document.getElementById("htSoon").classList.toggle("is-on", heroT === "soon");
-    ["movieSuggestion", "pickAgainBtn", "moviePoster"].forEach(function (id) {
+    ["movieSuggestion", "pickAgainBtn", "pickGoodBtn", "moviePoster"].forEach(function (id) {
       var el = document.getElementById(id); if (!el) return;
       if (heroT === "soon") { if (el.style.display !== "none") el.dataset.prev = el.style.display; el.style.display = "none"; }
       else el.style.display = el.dataset.prev || "";
     });
     document.getElementById("heroSoon").style.display = heroT === "soon" ? "" : "none";
-    if (heroT === "soon") loadSoon(); else stopHeroRotate();
+    if (heroT === "soon") loadSoon(); else { stopHeroRotate(); heroPickUI(); }
   }
   async function loadSoon() {
     var body = document.getElementById("soonBody");
@@ -877,6 +916,7 @@ let heroT = "pick", heroList = [], heroIdx = 0, heroTimer = null, heroHold = nul
   const suggestion = `Today's ${genre.toUpperCase()} pick: <b>${pick.movieName}</b>`;
 
   // Overwrite today's suggestion
+  localStorage.setItem("movieSuggestionId", String(pick.id));
   localStorage.setItem("movieSuggestionDate", today);
   localStorage.setItem("movieSuggestionText", suggestion);
   localStorage.setItem("movieSuggestionGenre", genre);
@@ -884,6 +924,7 @@ let heroT = "pick", heroList = [], heroIdx = 0, heroTimer = null, heroHold = nul
   // Update UI
   document.getElementById("movieSuggestion").innerHTML = suggestion;
   updateHeroPoster(pick.movieName); // keep the poster in step with the new pick
+  heroPickUI();
 }
 
 
