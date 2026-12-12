@@ -287,6 +287,10 @@
   $("bPasteGo").onclick = function () { fillFromText($("bPaste").value); };
   function takeShared() {   // text shared from the phone's Share menu lands in localStorage.pendingBillText
     B.checkShared();
+    try {   // shared into the installed web app (manifest share_target): text arrives in the address
+      var q = new URLSearchParams(location.search), st = [q.get("title"), q.get("text"), q.get("url")].filter(Boolean).join(" ");
+      if (st) { localStorage.setItem("pendingBillText", st); history.replaceState(null, "", location.pathname); }
+    } catch (e) {}
     var t = null; try { t = localStorage.getItem("pendingBillText"); localStorage.removeItem("pendingBillText"); } catch (e) {}
     if (t) { openForm(null, B.today()); fillFromText(t); }
   }

@@ -1,4 +1,4 @@
-const CACHE_NAME = "category-tracker-v35";  // bump this on every release so users get the new files
+const CACHE_NAME = "category-tracker-v36";  // bump this on every release so users get the new files
 
 const FILES_TO_CACHE = [
   "./",
@@ -73,7 +73,7 @@ self.addEventListener("fetch", (event) => {
   if (event.request.method !== "GET") return;
 
   event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
+    caches.match(event.request, event.request.mode === "navigate" ? { ignoreSearch: true } : undefined).then((cachedResponse) => {
       if (cachedResponse) {
         return cachedResponse;
       }
