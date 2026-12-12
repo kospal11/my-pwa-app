@@ -172,10 +172,57 @@
   // Re-register every reminder (call when the app opens)
   function resync() { load().forEach(function (b) { schedule(b, false); }); }
 
+  // ---- read a bill out of pasted / shared text (SMS, e-mail) ----
+  // Returns { name, amount, due, note, found } – anything not recognised is left empty for the user to type.
+  function parseText(text) {
+    var t = String(text || "").replace(/\s+/g, " ").trim(), out = { name: "", amount: "", due: "", note: "", found: 0 };
+    if (!t) return out;
+    var m;
+    // provider / bill name: "ΛΟΓΑΡΙΑΣΜΟΣ ΔΕΗ Fiber, ΑΡ." or a known company
+    m = /(?:ΛΟΓΑΡΙΑΣΜΟΣ|ΛΟΓΑΡΙΑΣΜΟΥ|BILL)\s+([^,.\d]{2,40}?)\s*(?:,|\.|ΑΡ\b|NO\b|$)/i.exec(t);
+    if (m) out.name = m[1].trim();
+    if (!out.name) {
+      m = /(ΔΕΗ[^,.\d]{0,15}|ΕΥΔΑΠ|ΕΥΑΘ|COSMOTE|ΟΤΕ|VODAFONE|NOVA|WIND|NOVA|ΦΥΣΙΚΟ ΑΕΡΙΟ|ΔΕΔΔΗΕ|ΕΦΚΑ|ΑΑΔΕ)/i.exec(t);
+      if (m) out.name = m[1].trim();
+    }
+    // amount: "ΥΨΟΣ 23.73€" / "ΠΟΣΟ 1.234,56 EUR" / any "12,34€"
+    m = /(?:ΥΨΟΣ|ΠΟΣΟ|ΠΟΣΟΝ|ΟΦΕΙΛΗ|ΣΥΝΟΛΟ|AMOUNT|TOTAL)\s*:?\s*(\d[\d.,]*)\s*(?:€|ΕΥΡΩ|EUR)?/i.exec(t) || /(\d[\d.,]*)\s*(?:€|ΕΥΡΩ|EUR)/i.exec(t);
+    if (m) {
+      var n = m[1];
+      if (/,\d{1,2}$/.test(n)) n = n.replace(/\./g, "").replace(",", ".");
+      else n = n.replace(/,/g, "");
+      var v = parseFloat(n); if (isFinite(v) && v > 0) out.amount = Math.round(v * 100) / 100;
+    }
+    // due date: prefer the one after ΛΗΞΗΣ / due, otherwise the first dd-mm-yyyy
+    var re = /(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})/g, dates = [], dm;
+    while ((dm = re.exec(t))) dates.push({ i: dm.index, s: dm[3] + "-" + ("0" + dm[2]).slice(-2) + "-" + ("0" + dm[1]).slice(-2) });
+    var key = /(ΛΗΞΗΣ|ΠΛΗΡΩΜΗ|ΠΡΟΘΕΣΜΙΑ|DUE)/i.exec(t), pick = dates[0];
+    if (key) for (var di = 0; di < dates.length; di++) if (dates[di].i > key.index) { pick = dates[di]; break; }
+    if (pick && parse(pick.s)) out.due = pick.s;
+    // account number, RF payment code, link
+    var notes = [];
+    m = /(?:ΑΡ\.?|ΑΡΙΘΜΟΣ|ΑΡΙΘ\.?|ACCOUNT|NO\.?)\s*(\d{6,})/i.exec(t); if (m) notes.push("Acc. " + m[1]);
+    m = /\b(RF\s?\d{2}(?:\s?[A-Z0-9]){4,23})/i.exec(t); if (m) notes.push(m[1].replace(/\s+/g, ""));
+    m = /(https?:\/\/\S+|www\.\S+)/i.exec(t); if (m) notes.push(m[1].replace(/[.,;]+$/, ""));
+    out.note = notes.join(" · ");
+    out.found = (out.name ? 1 : 0) + (out.amount !== "" ? 1 : 0) + (out.due ? 1 : 0);
+    return out;
+  }
+
+  // text shared from the phone's Share menu: the Android app keeps it until the page asks (see MainActivity)
+  function checkShared() {
+    try {
+      var t = window.CatShare && window.CatShare.take ? window.CatShare.take() : "";
+      if (t) { localStorage.setItem("pendingBillText", t); return true; }
+    } catch (e) {}
+    return false;
+  }
+  function dmy(s) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || ""); return m ? m[3] + "/" + m[2] + "/" + m[1] : ""; }
+
   window.Bills = {
     load: load, save: save, uid: uid, ymd: ymd, parse: parse, today: today, addDays: addDays, diffDays: diffDays,
     daysInMonth: daysInMonth, nextDate: nextDate, isRecurring: isRecurring, isDone: isDone,
     occurrences: occurrences, status: status, pay: pay, undoPay: undoPay, summary: summary,
-    relative: relative, money: money, schedule: schedule, cancel: cancel, resync: resync
+    parseText: parseText, checkShared: checkShared, dmy: dmy, relative: relative, money: money, schedule: schedule, cancel: cancel, resync: resync
   };
 })();

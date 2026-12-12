@@ -39,6 +39,12 @@
 })();
 </script>
   <script src="bills-core.js"></script>
+  <script>
+  (function () {   // text shared into the app (Share menu) opens the Bills form
+    function go() { try { if (window.Bills && Bills.checkShared()) location.href = "bills.html"; } catch (e) {} }
+    window.addEventListener("sharedtext", go); window.addEventListener("load", go); window.addEventListener("pageshow", go);
+  })();
+  </script>
 
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#0F1013">

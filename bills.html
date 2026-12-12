@@ -71,10 +71,18 @@
   <div class="es-sheet" id="bSheet" role="dialog" aria-label="Bill">
     <div class="es-handle"></div>
     <div class="es-title" id="bTitle">New bill</div>
+    <div class="bl-field" id="bPasteWrap">
+      <button type="button" class="chip" id="bPasteTog">📋 Paste bill text</button>
+      <div id="bPasteBox" style="display:none;margin-top:8px">
+        <textarea class="bl-input" id="bPaste" rows="3" placeholder="Paste the SMS or e-mail here"></textarea>
+        <button type="button" class="chip is-active" id="bPasteGo" style="margin-top:8px">Fill the form</button>
+      </div>
+      <div id="bFilled" style="display:none;margin-top:8px;font-size:0.85rem;font-weight:700;color:#FFA62B"></div>
+    </div>
     <div class="bl-field"><div class="bl-chips" id="bPresets"></div></div>
     <div class="bl-field"><label for="bName">Name</label><input class="bl-input" id="bName" maxlength="60" placeholder="e.g. Electricity"></div>
     <div class="bl-field"><label for="bAmount">Amount (€) – optional</label><input class="bl-input" id="bAmount" type="number" inputmode="decimal" step="0.01" min="0" placeholder="0.00"></div>
-    <div class="bl-field"><label for="bDue">Due date</label><input class="bl-input" id="bDue" type="date"></div>
+    <div class="bl-field"><label for="bDue">Due date (dd/mm/yyyy)</label><div style="position:relative"><div class="bl-input" id="bDueTxt" style="display:flex;align-items:center"></div><input id="bDue" type="date" style="position:absolute;inset:0;width:100%;height:100%;opacity:0"></div></div>
     <div class="bl-field"><label>Repeats</label><div class="bl-chips" id="bRepeat"></div></div>
     <div class="bl-field"><label>Remind me</label><div class="bl-chips" id="bRemind"></div></div>
     <div class="bl-field"><label for="bNote">Note</label><textarea class="bl-input" id="bNote" placeholder="Account number, reference…"></textarea></div>
@@ -225,8 +233,11 @@
     $("bAmount").value = b && b.amount !== "" && b.amount != null ? b.amount : "";
     $("bDue").value = b ? b.due : (dateStr || sel);
     $("bNote").value = b ? (b.note || "") : "";
+    showDue();
     $("bErr").style.display = "none";
     $("bPresets").parentNode.style.display = b ? "none" : "";
+    $("bPasteWrap").style.display = b ? "none" : "";
+    $("bPasteBox").style.display = "none"; $("bPaste").value = ""; $("bFilled").style.display = "none";
     $("bPresets").innerHTML = PRESETS.map(function (p) { return '<button type="button" class="chip" data-p="' + p + '">' + p + "</button>"; }).join("");
     Array.prototype.forEach.call($("bPresets").children, function (el) { el.onclick = function () { $("bName").value = el.getAttribute("data-p"); }; });
     var hasHist = b && (B.isRecurring(b) ? (b.history || []).length : !!b.paidAt);
@@ -235,6 +246,7 @@
     drawChips();
     $("bOv").classList.add("show"); $("bSheet").classList.add("show");
   }
+  function showDue() { $("bDueTxt").textContent = B.dmy($("bDue").value) || "dd/mm/yyyy"; }
   function closeForm() { $("bOv").classList.remove("show"); $("bSheet").classList.remove("show"); }
 
   function saveForm() {
@@ -258,6 +270,28 @@
   }
 
   // ---- events ----
+  // fill the New bill form from text (pasted here, or shared from another app)
+  function fillFromText(text) {
+    var r = B.parseText(text);
+    if (r.name) $("bName").value = r.name;
+    if (r.amount !== "") $("bAmount").value = r.amount;
+    if (r.due) { $("bDue").value = r.due; showDue(); }
+    if (r.note) $("bNote").value = r.note;
+    $("bPasteBox").style.display = "none";
+    var f = $("bFilled");
+    f.textContent = r.found ? "Filled from the text – check it, then Save." : "Couldn't read a bill in that text – fill it in by hand.";
+    f.style.display = "block";
+    $("bErr").style.display = "none";
+  }
+  $("bPasteTog").onclick = function () { var b = $("bPasteBox"); b.style.display = b.style.display === "none" ? "" : "none"; if (b.style.display === "") $("bPaste").focus(); };
+  $("bPasteGo").onclick = function () { fillFromText($("bPaste").value); };
+  function takeShared() {   // text shared from the phone's Share menu lands in localStorage.pendingBillText
+    B.checkShared();
+    var t = null; try { t = localStorage.getItem("pendingBillText"); localStorage.removeItem("pendingBillText"); } catch (e) {}
+    if (t) { openForm(null, B.today()); fillFromText(t); }
+  }
+  $("bDue").onchange = $("bDue").oninput = showDue;
+  window.addEventListener("sharedtext", takeShared);
   $("fab").onclick = function () { openForm(null, sel); };
   $("addForDay").onclick = function () { openForm(null, sel); };
   $("bOv").onclick = closeForm; $("bCancel").onclick = closeForm; $("bSave").onclick = saveForm;
@@ -289,6 +323,7 @@
   $("sOv").onclick = closeSum; $("sClose").onclick = closeSum;
 
   render();
+  takeShared();
 })();
 </script>
 </body>
